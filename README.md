@@ -1,4 +1,10 @@
-# [Hugo Academic CV Theme](https://github.com/HugoBlox/theme-academic-cv)
+# Xingyao Yu's website
+
+Built with the [Hugo Academic CV Theme](https://github.com/HugoBlox/theme-academic-cv).
+
+## Publishing this site
+
+This repository contains Hugo source files. In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. The workflow in `.github/workflows/publish.yaml` builds the site into `public/` and deploys that artifact. Publishing from the `main` branch root displays this README instead of the website.
 
 [![Screenshot](.github/preview.webp)](https://hugoblox.com/templates/)
 
