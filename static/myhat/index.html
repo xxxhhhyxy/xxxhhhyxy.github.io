@@ -17,8 +17,11 @@
     button { border: 0; cursor: pointer; color: white; font: inherit }
     #unity-fullscreen-button { background: #24384d; height: 38px; width: 38px; padding: 8px }
     #unity-warning:not(:empty) { position: absolute; inset: 8% 5% auto; padding: 12px; color: white; background: #402025; overflow-wrap: anywhere }
+    .mobile main { position: fixed; inset: 0; width: 100%; height: 100% }
     .mobile canvas { height: 100% }
     .mobile footer { display: none }
+    .phone-host { overflow: hidden; background: #14212f }
+    .phone-host iframe { position: fixed; top: 0; left: 0; border: 0; transform-origin: top left }
 
     #welcome {
       position: fixed; inset: 0; margin: auto; height: fit-content; overflow: auto;
@@ -39,20 +42,9 @@
     #welcome-text > span + span { border-top: 1px solid #ffffff30; padding-top: 16px }
     .guide { display: block; margin-top: 8px }
     #mobile-tip { display: none; margin-top: 16px; font-size: 14px; color: #bdd2e9 }
-    @media (orientation: portrait) {
-      .mobile #mobile-tip { display: block }
-    }
+    .mobile #mobile-tip { display: block }
     #enter-label { display: block; margin-top: 20px; color: #ffdb48; font-size: 15px; font-weight: 600 }
     #enter-label::after { content: " →" }
-    #rotate-hint {
-      position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%;
-      transform: translateX(-50%); width: max-content; max-width: 90%; padding: 12px 18px;
-      border-radius: 24px; background: #101c2bf2; color: white; font-size: 14px;
-    }
-    #rotate-hint::after { content: "  ×"; color: #ffdb48; margin-left: 8px }
-    @media (orientation: landscape) {
-      #rotate-hint { display: none }
-    }
     @media (max-width: 480px), (max-height: 650px) {
       #enter { padding: 16px 20px }
       #enter svg { display: none }
@@ -73,10 +65,6 @@
     <canvas id="unity-canvas" width="960" height="600" tabindex="-1" aria-label="Interactive 3D model of my Ph.D. hat"></canvas>
     <progress id="unity-loading-bar" aria-label="Loading" value="0" max="1"></progress>
     <div id="unity-warning" role="alert"></div>
-    <button id="rotate-hint" hidden>
-      <span lang="zh-CN">将手机横过来，体验更佳</span><br>
-      Rotate your phone for a wider view
-    </button>
     <footer>
       My Ph.D. Hat
       <button id="unity-fullscreen-button" aria-label="Full screen" disabled>
@@ -110,83 +98,85 @@
     </button>
   </dialog>
   <script>
-    const canvas = document.getElementById("unity-canvas");
-    const progress = document.getElementById("unity-loading-bar");
-    const fullscreen = document.getElementById("unity-fullscreen-button");
     const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    if (mobile) document.body.classList.add("mobile");
-
-    const welcome = document.getElementById("welcome");
-    const rotateHint = document.getElementById("rotate-hint");
-    if (mobile) document.getElementById("enter-en").textContent = "Tap to explore";
-    rotateHint.onclick = () => { rotateHint.hidden = true; };
-
-    async function tryLandscape() {
-      // Request fullscreen during the tap, before waiting for Unity to load.
-      if (screen.orientation?.lock) {
-        try {
-          if (document.fullscreenEnabled && !document.fullscreenElement)
-            await document.documentElement.requestFullscreen();
-          await screen.orientation.lock("landscape");
-          return;
-        } catch {
-          // Embedded players and some mobile browsers restrict orientation locks.
-        }
+    const playerUrl = new URL(location.href);
+    if (mobile && playerUrl.searchParams.get("myhatView") !== "phone") {
+      // Rotate a browsing context, not the canvas. Unity measures a landscape
+      // viewport and the browser maps each touch into that coordinate system.
+      const frame = document.createElement("iframe");
+      frame.title = "MyHat";
+      playerUrl.searchParams.set("myhatView", "phone");
+      frame.src = playerUrl.href;
+      document.body.className = "phone-host";
+      function fitPhone() {
+        const w = window.innerWidth, h = window.innerHeight;
+        frame.style.width = Math.max(w, h) + "px";
+        frame.style.height = Math.min(w, h) + "px";
+        frame.style.transform = h > w ? "translateX(" + w + "px) rotate(90deg)" : "none";
       }
-      if (matchMedia("(orientation: portrait)").matches) {
-        rotateHint.hidden = false;
-        setTimeout(() => { rotateHint.hidden = true; }, 6000);
-      }
-    }
-
-    function showWelcome() {
-      rotateHint.hidden = true;
-      if (welcome.showModal) welcome.showModal();
-      else welcome.setAttribute("open", "");
-    }
-
-    document.getElementById("enter").onclick = () => {
-      if (welcome.close) welcome.close();
-      else welcome.removeAttribute("open");
-      canvas.focus({ preventScroll: true });
-      if (mobile) tryLandscape();
-    };
-    showWelcome();
-    window.addEventListener("pageshow", event => {
-      if (event.persisted && !welcome.open) showWelcome();
-    });
-
-    function showBanner(message, type) {
-      const notice = document.createElement("div");
-      notice.textContent = message;
-      document.getElementById("unity-warning").append(notice);
-      if (type === "error") progress.hidden = true;
-      else setTimeout(() => notice.remove(), 5000);
-    }
-
-    const config = {
-      dataUrl: "Build/Build.data",
-      frameworkUrl: "Build/Build.framework.js",
-      codeUrl: "Build/Build.wasm",
-      streamingAssetsUrl: "StreamingAssets",
-      companyName: "DefaultCompany",
-      productName: "MyHat",
-      productVersion: "0.1.0",
-      showBanner,
-    };
-  </script>
-  <script src="Build/Build.loader.js"></script>
-  <script>
-    if (typeof createUnityInstance !== "function") {
-      showBanner("Unable to load the Web player.", "error");
+      fitPhone();
+      window.addEventListener("resize", fitPhone);
+      window.addEventListener("pageshow", fitPhone);
+      document.body.replaceChildren(frame);
     } else {
-      createUnityInstance(canvas, config, value => { progress.value = value; })
-        .then(player => {
-          progress.hidden = true;
-          fullscreen.disabled = false;
-          fullscreen.onclick = () => player.SetFullscreen(1);
-        })
-        .catch(error => showBanner(error, "error"));
+      startPlayer();
+    }
+
+    function startPlayer() {
+      const canvas = document.getElementById("unity-canvas");
+      const progress = document.getElementById("unity-loading-bar");
+      const fullscreen = document.getElementById("unity-fullscreen-button");
+      if (mobile) document.body.classList.add("mobile");
+
+      const welcome = document.getElementById("welcome");
+      if (mobile) document.getElementById("enter-en").textContent = "Tap to explore";
+
+      function showWelcome() {
+        if (welcome.showModal) welcome.showModal();
+        else welcome.setAttribute("open", "");
+      }
+
+      document.getElementById("enter").onclick = () => {
+        if (welcome.close) welcome.close();
+        else welcome.removeAttribute("open");
+        canvas.focus({ preventScroll: true });
+      };
+      showWelcome();
+      window.addEventListener("pageshow", event => {
+        if (event.persisted && !welcome.open) showWelcome();
+      });
+
+      function showBanner(message, type) {
+        const notice = document.createElement("div");
+        notice.textContent = message;
+        document.getElementById("unity-warning").append(notice);
+        if (type === "error") progress.hidden = true;
+        else setTimeout(() => notice.remove(), 5000);
+      }
+
+      const config = {
+        dataUrl: "Build/Build.data?v=d0b04095faa2",
+        frameworkUrl: "Build/Build.framework.js",
+        codeUrl: "Build/Build.wasm?v=43e4476554cb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "MyHat",
+        productVersion: "0.1.0",
+        showBanner,
+      };
+      const loader = document.createElement("script");
+      loader.src = "Build/Build.loader.js?v=555caeb4a3be";
+      loader.onerror = () => showBanner("Unable to load the Web player.", "error");
+      loader.onload = () => {
+        createUnityInstance(canvas, config, value => { progress.value = value; })
+          .then(player => {
+            progress.hidden = true;
+            fullscreen.disabled = false;
+            fullscreen.onclick = () => player.SetFullscreen(1);
+          })
+          .catch(error => showBanner(error, "error"));
+      };
+      document.body.append(loader);
     }
   </script>
 </body>
