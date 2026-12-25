@@ -14,10 +14,58 @@
     progress::-webkit-progress-value { background: #ffdb48 }
     progress::-moz-progress-bar { background: #ffdb48 }
     footer { height: 38px; display: flex; justify-content: end; align-items: center; gap: 12px }
-    button { border: 0; cursor: pointer; color: white; background: #24384d; height: 38px; width: 38px; padding: 8px }
+    button { border: 0; cursor: pointer; color: white; font: inherit }
+    #unity-fullscreen-button { background: #24384d; height: 38px; width: 38px; padding: 8px }
     #unity-warning:not(:empty) { position: absolute; inset: 8% 5% auto; padding: 12px; color: white; background: #402025; overflow-wrap: anywhere }
     .mobile canvas { height: 100% }
     .mobile footer { display: none }
+
+    #welcome {
+      position: fixed; inset: 0; margin: auto; height: fit-content; overflow: auto;
+      width: min(37rem, 90vw); max-height: 90vh; max-height: 90dvh; padding: 0; border-radius: 18px;
+      border: 1px solid #ffffff29; background: #14212f; box-shadow: 0 18px 64px #050d1b66;
+    }
+    #welcome:not([open]) { display: none }
+    #welcome::backdrop { background: #07111dcc }
+    #enter {
+      display: block; width: 100%; padding: clamp(20px, 5vh, 38px) clamp(22px, 6vw, 42px);
+      background: radial-gradient(ellipse at 50% 0%, #2b425b, #14212f 78%);
+      touch-action: manipulation;
+    }
+    #enter:focus-visible { outline: 2px solid #ffdb48; outline-offset: -4px; border-radius: inherit }
+    #enter svg { width: 46px; color: #ffdb48 }
+    #welcome-title { display: block; margin: 6px 0 14px; font: bold clamp(26px, 5vw, 34px)/1.2 Georgia, serif }
+    #welcome-text { display: grid; gap: 16px; line-height: 1.55; color: #e2ebf5; text-align: left; text-wrap: pretty }
+    #welcome-text > span + span { border-top: 1px solid #ffffff30; padding-top: 16px }
+    .guide { display: block; margin-top: 8px }
+    #mobile-tip { display: none; margin-top: 16px; font-size: 14px; color: #bdd2e9 }
+    @media (orientation: portrait) {
+      .mobile #mobile-tip { display: block }
+    }
+    #enter-label { display: block; margin-top: 20px; color: #ffdb48; font-size: 15px; font-weight: 600 }
+    #enter-label::after { content: " →" }
+    #rotate-hint {
+      position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%;
+      transform: translateX(-50%); width: max-content; max-width: 90%; padding: 12px 18px;
+      border-radius: 24px; background: #101c2bf2; color: white; font-size: 14px;
+    }
+    #rotate-hint::after { content: "  ×"; color: #ffdb48; margin-left: 8px }
+    @media (orientation: landscape) {
+      #rotate-hint { display: none }
+    }
+    @media (max-width: 480px), (max-height: 650px) {
+      #enter { padding: 16px 20px }
+      #enter svg { display: none }
+      #welcome-title { margin: 0 0 8px; font-size: 24px }
+      #welcome-text { gap: 10px; line-height: 1.45; font-size: 15px }
+      #welcome-text > span + span { padding-top: 10px }
+      #enter-label, #mobile-tip { margin-top: 10px }
+    }
+    @media (min-width: 600px) and (max-height: 650px) {
+      #welcome { width: min(54rem, 90vw) }
+      #welcome-text { grid-template-columns: 2fr 3fr; gap: 16px }
+      #welcome-text > span + span { border: 0; border-left: 1px solid #ffffff30; padding: 0 0 0 16px }
+    }
   </style>
 </head>
 <body>
@@ -25,6 +73,10 @@
     <canvas id="unity-canvas" width="960" height="600" tabindex="-1" aria-label="Interactive 3D model of my Ph.D. hat"></canvas>
     <progress id="unity-loading-bar" aria-label="Loading" value="0" max="1"></progress>
     <div id="unity-warning" role="alert"></div>
+    <button id="rotate-hint" hidden>
+      <span lang="zh-CN">将手机横过来，体验更佳</span><br>
+      Rotate your phone for a wider view
+    </button>
     <footer>
       My Ph.D. Hat
       <button id="unity-fullscreen-button" aria-label="Full screen" disabled>
@@ -34,11 +86,75 @@
       </button>
     </footer>
   </main>
+  <dialog id="welcome" aria-labelledby="welcome-title" aria-describedby="welcome-text">
+    <button id="enter" aria-labelledby="enter-label" autofocus>
+      <svg viewBox="0 0 44 32" fill="currentColor" aria-hidden="true">
+        <path d="M1 11 22 2l21 9-21 9zM10 18l12 5 12-5v7q-12 9-24 0zM39 16h2v9h-2z"/>
+      </svg>
+      <span id="welcome-title">MyHat</span>
+      <span id="welcome-text">
+        <span lang="zh-CN">
+          在德国读博的六年里，有些故事写进了论文，另一些则被我的同事们镂刻在了这顶博士帽上。所以，我珍而重之。
+          <span class="guide">转一转帽子，点一点上面的小物件，听我讲讲这 40 个故事。</span>
+        </span>
+        <span lang="en">
+          During my six years of doctoral studies in Germany, some stories found their way into my dissertation, while others were etched onto this doctoral cap by my colleagues. That’s why I hold it so dear.
+          <span class="guide">Turn the cap, tap the little trinkets adorning it, and let me share these 40 stories with you.</span>
+        </span>
+      </span>
+      <span id="mobile-tip">
+        <span lang="zh-CN">建议手机用户横屏浏览</span><br>
+        Best viewed in landscape on your phone.
+      </span>
+      <span id="enter-label"><span lang="zh-CN">点击开始探索</span> · <span id="enter-en">Click to explore</span></span>
+    </button>
+  </dialog>
   <script>
     const canvas = document.getElementById("unity-canvas");
     const progress = document.getElementById("unity-loading-bar");
     const fullscreen = document.getElementById("unity-fullscreen-button");
-    if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) document.body.classList.add("mobile");
+    const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (mobile) document.body.classList.add("mobile");
+
+    const welcome = document.getElementById("welcome");
+    const rotateHint = document.getElementById("rotate-hint");
+    if (mobile) document.getElementById("enter-en").textContent = "Tap to explore";
+    rotateHint.onclick = () => { rotateHint.hidden = true; };
+
+    async function tryLandscape() {
+      // Request fullscreen during the tap, before waiting for Unity to load.
+      if (screen.orientation?.lock) {
+        try {
+          if (document.fullscreenEnabled && !document.fullscreenElement)
+            await document.documentElement.requestFullscreen();
+          await screen.orientation.lock("landscape");
+          return;
+        } catch {
+          // Embedded players and some mobile browsers restrict orientation locks.
+        }
+      }
+      if (matchMedia("(orientation: portrait)").matches) {
+        rotateHint.hidden = false;
+        setTimeout(() => { rotateHint.hidden = true; }, 6000);
+      }
+    }
+
+    function showWelcome() {
+      rotateHint.hidden = true;
+      if (welcome.showModal) welcome.showModal();
+      else welcome.setAttribute("open", "");
+    }
+
+    document.getElementById("enter").onclick = () => {
+      if (welcome.close) welcome.close();
+      else welcome.removeAttribute("open");
+      canvas.focus({ preventScroll: true });
+      if (mobile) tryLandscape();
+    };
+    showWelcome();
+    window.addEventListener("pageshow", event => {
+      if (event.persisted && !welcome.open) showWelcome();
+    });
 
     function showBanner(message, type) {
       const notice = document.createElement("div");
