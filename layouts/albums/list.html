@@ -1,0 +1,38 @@
+{{ define "main" }}
+<style>
+  .albums { width: min(60rem, 92%); margin: 3rem auto 5rem; }
+  .albums h1 { font-size: 2.25rem; font-weight: 700; text-align: center; margin-bottom: 2rem; }
+  .album-card {
+    display: grid; grid-template-columns: 40% 1fr; align-items: center;
+    overflow: hidden; margin-bottom: 2rem; border-radius: 1rem;
+    color: inherit; border: 1px solid rgba(128,128,128,.25); text-decoration: none;
+  }
+  .album-card:hover, .album-card:focus-visible { border-color: #10b981; text-decoration: none; }
+  .album-card img { display: block; width: 100%; height: auto; }
+  .album-info { padding: clamp(1.25rem, 4vw, 3rem); }
+  .album-info h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; line-height: 1.2; }
+  .album-info time { display: block; margin: .5rem 0 1rem; font-size: .9rem; opacity: .75; }
+  .album-info p { line-height: 1.65; }
+  .album-action { display: block; margin-top: 1.5rem; font-weight: 600; color: #047857; }
+  .dark .album-action { color: #6ee7b7; }
+  @media (max-width: 44rem) {
+    .albums { max-width: 28rem; margin-top: 1.5rem; }
+    .album-card { grid-template-columns: 1fr; }
+  }
+</style>
+<section class="albums">
+  <h1>{{ .Title }}</h1>
+  {{ range .RegularPages.ByDate.Reverse }}
+    <a class="album-card" href="{{ .RelPermalink }}">
+      {{ $cover := .Resources.GetMatch "featured.*" }}
+      <img src="{{ $cover.RelPermalink }}" width="{{ $cover.Width }}" height="{{ $cover.Height }}" alt="{{ .Params.cover_alt }}">
+      <div class="album-info">
+        <h2>{{ .Title }}</h2>
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2, 2006" }}</time>
+        <p>{{ .Params.summary }}</p>
+        <span class="album-action">{{ if .Params.player }}Explore in 3D{{ else }}View album{{ end }} <span aria-hidden="true">→</span></span>
+      </div>
+    </a>
+  {{ end }}
+</section>
+{{ end }}

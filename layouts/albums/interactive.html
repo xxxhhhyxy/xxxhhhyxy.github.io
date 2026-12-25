@@ -1,0 +1,19 @@
+{{ define "main" }}
+<style>
+  .interactive-album { width: min(60rem, 94%); margin: 2rem auto 4rem; }
+  .interactive-album nav { display: flex; justify-content: space-between; font-size: .95rem; }
+  .interactive-album a:hover { text-decoration: underline; }
+  .interactive-album h1 { font-size: 2rem; font-weight: 700; margin: 1rem 0; }
+  .interactive-album iframe { width: 100%; height: min(76dvh, 40rem); border: 0; border-radius: .75rem; background: #14212f; }
+  .interactive-album p { margin: 1.25rem auto; line-height: 1.65; max-width: 65ch; }
+</style>
+<article class="interactive-album">
+  <nav aria-label="Album">
+    <a href="{{ .Parent.RelPermalink }}">← {{ .Parent.Title }}</a>
+    <a href="{{ .Params.player | relURL }}">Open standalone viewer ↗</a>
+  </nav>
+  <h1>{{ .Title }}</h1>
+  <iframe title="{{ .Title }} in 3D" src="{{ .Params.player | relURL }}" allowfullscreen></iframe>
+  <p>{{ .Params.summary }}</p>
+</article>
+{{ end }}
