@@ -155,17 +155,17 @@
       }
 
       const config = {
-        dataUrl: "Build/Build.data?v=5aed46e877dc",
-        frameworkUrl: "Build/Build.framework.js?v=297adf058a51",
-        codeUrl: "Build/Build.wasm?v=c5c458749542",
-        streamingAssetsUrl: "StreamingAssets/80e6f88cb1970d3422da474859d435fe",
+        dataUrl: "Build/Build.data?v=cd535873cdd7",
+        frameworkUrl: "Build/Build.framework.js?v=3eb6b50edfd7",
+        codeUrl: "Build/Build.wasm?v=aff7b4ab8db6",
+        streamingAssetsUrl: "StreamingAssets/20b83c634932eefe514bbf5b5be1277e",
         companyName: "DefaultCompany",
         productName: "MyHat",
         productVersion: "0.1.0",
         showBanner,
       };
       const loader = document.createElement("script");
-      loader.src = "Build/Build.loader.js?v=d50eab76fbe7";
+      loader.src = "Build/Build.loader.js?v=71f0cd47d3af";
       loader.onerror = () => showBanner("Unable to load the Web player.", "error");
       loader.onload = () => {
         createUnityInstance(canvas, config, value => { progress.value = value; })
