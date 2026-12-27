@@ -51,6 +51,9 @@ const root = 'StreamingAssets/' + revision;
 html = html.replace(/streamingAssetsUrl: "[^"]+"/, 'streamingAssetsUrl: "' + root + '"');
 for (const item of readdirSync(assets, { recursive: true, withFileTypes: true })) {
   if (!item.isFile()) continue;
+  // Incremental Unity exports can retain WebGL bundles from older catalogs.
+  if (item.name.endsWith('.bundle') && relative(assets, item.parentPath) === join('aa', 'WebGL')
+      && !catalog.includes(item.name)) continue;
   const path = join(item.parentPath, item.name);
   outputs.set(join(root, relative(assets, path)), readFileSync(path));
 }
